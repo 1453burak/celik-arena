@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#14171c">
+  <meta name="color-scheme" content="dark">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Çelik Arena">
+  <meta name="application-name" content="Çelik Arena">
+  <meta name="format-detection" content="telephone=no">
+  <title>Çelik Arena — Robot Savaşları</title>
+  <meta name="claude:search" content="Çelik Arena is an original browser robot combat game. Design your own fighting robot in the garage by dragging parts onto it: chassis, wheels or tracks, armor plates, batteries and weapons like spinners, drums, flippers, hammers and saws. Then drive it in a hazard-filled arena against AI robots in a quick match or an 8-robot knockout tournament, winning by knockout, pit, count-out or the judges' decision. Works with keyboard and mouse on desktop and touch controls on phones.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Crect x=%228%22 y=%2212%22 width=%2248%22 height=%2240%22 rx=%228%22 fill=%22%233b424c%22 stroke=%22%23ffc400%22 stroke-width=%225%22/%3E%3Ccircle cx=%2232%22 cy=%2232%22 r=%2210%22 fill=%22%23ff7a1a%22/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body data-screen="menu">
+  <!-- Arena (motor çizer) -->
+  <canvas id="game-canvas"></canvas>
+
+  <!-- Menü arka planı: atölye (CSS) -->
+  <div id="workshop-bg" class="workshop-bg" aria-hidden="true">
+    <div class="wb-grid"></div>
+    <div class="wb-glow"></div>
+    <div class="wb-sparks"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="wb-stripe wb-stripe-top"></div>
+    <div class="wb-stripe wb-stripe-bottom"></div>
+  </div>
+
+  <!-- ============ MENÜ ============ -->
+  <section id="screen-menu" class="screen screen-menu" aria-label="Ana menü">
+    <div class="menu-wrap">
+      <div class="menu-left">
+        <h1 class="logo" aria-label="Çelik Arena">
+          <span class="logo-top" data-text="ÇELİK">ÇELİK</span>
+          <span class="logo-bot" data-text="ARENA">ARENA</span>
+          <span class="logo-sub">ROBOT SAVAŞLARI</span>
+          <span class="logo-spark s1"></span><span class="logo-spark s2"></span><span class="logo-spark s3"></span>
+        </h1>
+        <div class="menu-buttons">
+          <button id="btn-quick" class="btn btn-big btn-hazard" type="button"><span class="btn-ico">⚡</span>Hızlı Maç</button>
+          <button id="btn-tournament" class="btn btn-big btn-orange" type="button"><span class="btn-ico">🏆</span>Turnuva</button>
+          <button id="btn-garage" class="btn btn-big btn-steel" type="button"><span class="btn-ico">🔧</span>Garaj</button>
+        </div>
+      </div>
+      <div class="menu-right">
+        <div class="panel menu-robot" id="menu-robot">
+          <div class="panel-title">AKTİF ROBOTUN</div>
+          <canvas id="menu-robot-canvas" width="240" height="200" aria-hidden="true"></canvas>
+          <div id="menu-robot-name" class="menu-robot-name">—</div>
+          <div id="menu-robot-info" class="menu-robot-info"></div>
+          <button id="btn-menu-edit" class="btn btn-small btn-steel" type="button">Düzenle</button>
+        </div>
+        <div class="panel controls-help" id="controls-help">
+          <div class="panel-title">KONTROLLER</div>
+          <ul class="keys-desktop">
+            <li><kbd>W</kbd><kbd>S</kbd> / <kbd>↑</kbd><kbd>↓</kbd> ileri – geri</li>
+            <li><kbd>A</kbd><kbd>D</kbd> / <kbd>←</kbd><kbd>→</kbd> dön</li>
+            <li><kbd>Boşluk</kbd> / sol tık: silah</li>
+            <li><kbd>Shift</kbd> turbo · <kbd>E</kbd> doğrult</li>
+            <li><kbd>Esc</kbd> / <kbd>P</kbd> duraklat</li>
+          </ul>
+          <ul class="keys-touch">
+            <li>Sol yarı: joystick ile sür</li>
+            <li>Sağda: <b>SİLAH</b> (basılı tut), <b>TURBO</b>, <b>DOĞRULT</b></li>
+            <li>Telefonu yan çevir</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <p class="privacy-note">Oyunu geliştirmek için anonim istatistikler (takma ad, oynama süresi, maç sonuçları) kaydedilir. IP adresi kaydedilmez.</p>
+  </section>
+
+  <!-- ============ GARAJ (builder.js doldurur) ============ -->
+  <section id="screen-garage" class="screen screen-garage hidden" aria-label="Garaj">
+    <div id="garage-root" class="garage-root"></div>
+  </section>
+
+  <!-- ============ RAKİP SEÇİMİ ============ -->
+  <section id="screen-opponent" class="screen screen-opponent hidden" aria-label="Rakip seçimi">
+    <div class="sub-header">
+      <button id="btn-opp-back" class="btn btn-small btn-steel" type="button">← Menü</button>
+      <h2 class="sub-title">RAKİBİNİ SEÇ</h2>
+      <button id="btn-opp-random" class="btn btn-small btn-steel" type="button" aria-label="Rastgele rakip">🎲 <span class="lbl">Rastgele</span></button>
+    </div>
+    <div class="opp-body">
+      <div id="opp-list" class="opp-list" role="listbox" aria-label="Rakipler"></div>
+      <div class="opp-side panel">
+        <div class="vs-box">
+          <div class="vs-col"><canvas id="opp-me-canvas" width="120" height="100"></canvas><div id="opp-me-name" class="vs-name">—</div></div>
+          <div class="vs-mark">VS</div>
+          <div class="vs-col"><canvas id="opp-them-canvas" width="120" height="100"></canvas><div id="opp-them-name" class="vs-name">—</div></div>
+        </div>
+        <div class="opt-label">ZORLUK</div>
+        <div id="opp-level" class="stars" role="radiogroup" aria-label="Zorluk"></div>
+        <div class="opt-label">ARENA</div>
+        <div id="arena-list" class="arena-list" role="radiogroup" aria-label="Arena"></div>
+        <button id="btn-opp-fight" class="btn btn-big btn-hazard" type="button">SAVAŞ!</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ TURNUVA AĞACI ============ -->
+  <section id="screen-bracket" class="screen screen-bracket hidden" aria-label="Turnuva">
+    <div class="sub-header">
+      <button id="btn-bracket-menu" class="btn btn-small btn-steel" type="button">← Menü</button>
+      <h2 class="sub-title">TURNUVA</h2>
+      <div id="bracket-round" class="sub-tag">Çeyrek Final</div>
+    </div>
+    <div id="bracket-tree" class="bracket-tree"></div>
+    <div class="bracket-foot">
+      <div id="bracket-status" class="bracket-status"></div>
+      <button id="btn-bracket-next" class="btn btn-big btn-hazard" type="button">Sıradaki Maç ▶</button>
+    </div>
+    <div id="champion" class="champion hidden" aria-live="polite">
+      <div class="champ-rays"></div>
+      <div class="champ-box">
+        <div class="champ-cup">🏆</div>
+        <div id="champ-title" class="champ-title">ŞAMPİYON!</div>
+        <div id="champ-name" class="champ-name"></div>
+        <button id="btn-champ-ok" class="btn btn-big btn-hazard" type="button">Harika!</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ OYUN HUD ============ -->
+  <section id="screen-game" class="screen screen-game hidden" aria-label="Maç">
+    <div class="hud-top">
+      <div class="hud-fighter hud-p">
+        <div id="hud-p-name" class="hud-name">Sen</div>
+        <div class="hp-bar"><div id="hud-p-hp" class="hp-fill"></div><div id="hud-p-hp-ghost" class="hp-ghost"></div></div>
+      </div>
+      <div class="hud-timer-box"><div id="hud-timer" class="hud-timer">2:00</div></div>
+      <div class="hud-fighter hud-o">
+        <div class="hud-name-row"><span id="hud-o-flip" class="hud-flip-tag hidden">TERS</span><span id="hud-o-name" class="hud-name">Rakip</span></div>
+        <div class="hp-bar"><div id="hud-o-hp" class="hp-fill"></div><div id="hud-o-hp-ghost" class="hp-ghost"></div></div>
+      </div>
+    </div>
+    <button id="btn-pause" class="btn-icon btn-pause" type="button" aria-label="Duraklat">❚❚</button>
+
+    <div class="hud-bottom-left">
+      <canvas id="hud-schematic" width="120" height="120" aria-hidden="true"></canvas>
+      <div class="gauges">
+        <div class="gauge" id="gauge-weapon"><div class="gauge-label">SİLAH</div><div class="gauge-bar"><div id="hud-weapon" class="gauge-fill"></div></div></div>
+        <div class="gauge" id="gauge-spin"><div class="gauge-label">DEVİR</div><div class="gauge-bar"><div id="hud-spin" class="gauge-fill spin"></div></div></div>
+        <div class="gauge" id="gauge-turbo"><div class="gauge-label">TURBO</div><div class="gauge-bar"><div id="hud-turbo" class="gauge-fill turbo"></div></div></div>
+      </div>
+    </div>
+
+    <div id="hud-flip" class="hud-flip hidden"><span id="hud-flip-text">TERS! Doğrul (E)</span><div class="flip-prog"><div id="hud-flip-prog"></div></div></div>
+    <div id="hud-feed" class="hud-feed" aria-live="polite"></div>
+    <div id="hud-countdown" class="hud-countdown hidden"></div>
+
+    <div id="touch-controls" class="touch-controls hidden">
+      <div id="joy-move" class="joystick"><div class="joy-knob"></div></div>
+      <div class="touch-btns">
+        <button id="tbtn-selfright" class="tbtn tbtn-small tbtn-selfright" type="button">DOĞRULT</button>
+        <button id="tbtn-turbo" class="tbtn tbtn-small tbtn-turbo" type="button">TURBO</button>
+        <button id="tbtn-weapon" class="tbtn tbtn-weapon" type="button">SİLAH</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ DURAKLAT ============ -->
+  <section id="screen-pause" class="screen screen-pause hidden" aria-label="Duraklatıldı">
+    <div class="modal panel">
+      <h2 class="modal-title">DURAKLATILDI</h2>
+      <button id="btn-resume" class="btn btn-big btn-hazard" type="button">Devam</button>
+      <button id="btn-pause-menu" class="btn btn-big btn-steel" type="button">Menüye Dön</button>
+    </div>
+  </section>
+
+  <!-- ============ SONUÇ ============ -->
+  <section id="screen-result" class="screen screen-result hidden" aria-label="Sonuç">
+    <div class="result-wrap">
+      <div id="res-banner" class="res-banner">
+        <div id="res-outcome" class="res-outcome">KAZANDIN!</div>
+        <div id="res-method" class="res-method">NAKAVT!</div>
+        <div id="res-vs" class="res-vs"></div>
+      </div>
+      <div id="res-judges" class="res-judges hidden"></div>
+      <div id="res-stats" class="res-stats"></div>
+      <div class="res-buttons">
+        <button id="btn-rematch" class="btn btn-big btn-hazard" type="button">Rövanş</button>
+        <button id="btn-res-continue" class="btn btn-big btn-hazard hidden" type="button">Devam ▶</button>
+        <button id="btn-res-garage" class="btn btn-big btn-steel" type="button">Garaj</button>
+        <button id="btn-res-menu" class="btn btn-big btn-steel" type="button">Menü</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Genel butonlar -->
+  <div class="corner-buttons">
+    <button id="btn-fullscreen" class="btn-icon hidden" type="button" aria-label="Tam ekran">⛶</button>
+    <button id="btn-mute" class="btn-icon" type="button" aria-label="Sesi kapat">🔊</button>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <div id="rotate-overlay" class="rotate-overlay" role="dialog" aria-modal="true" aria-labelledby="rotate-title">
+    <div class="rotate-box">
+      <div class="rotate-phone" aria-hidden="true"><span></span></div>
+      <div id="rotate-title" class="rotate-title">Telefonu yan çevir</div>
+      <p class="rotate-text">Çelik Arena maçları yatay ekranda oynanır. Maç duraklatıldı.</p>
+      <button id="btn-rotate-skip" class="btn btn-small btn-steel" type="button">Dikey devam et</button>
+    </div>
+  </div>
+
+  <script src="js/parts.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/analytics-config.js"></script>
+  <script src="js/analytics.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/builder.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
